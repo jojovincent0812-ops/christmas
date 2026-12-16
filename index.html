@@ -51,8 +51,8 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 
 <div class="layer" id="intro">
   <div class="line" id="l1">Shh…</div>
-  <div class="line" id="l2">Your brother made you something.</div>
-  <div class="line" id="l3">A little Christmas surprise, from our family to you.</div>
+  <div class="line" id="l2">Jojo made you something.</div>
+  <div class="line" id="l3">A little Christmas surprise, from me to you.</div>
   <div class="line small" id="l4">Find a quiet moment. Sound on.</div>
   <button class="btn" id="go">I'm ready ✦</button>
 </div>
@@ -400,7 +400,7 @@ function ignite(){
   if(navigator.vibrate)navigator.vibrate([70,50,160]);
   fingers.clear();
   timeline=[
-    [1.2,()=>{$('cap').textContent='For unto us a Child is born.';$('cap').style.opacity=1;}],
+    [1.2,()=>{$('cap').textContent='Joy to the world, the Lord has come.';$('cap').style.opacity=1;}],
     [2.6,()=>songLoop(1,6)],
     [3.2,()=>tip('just watch · tap anywhere for sparkles')],
     [6.4,()=>{$('cap').style.opacity=0;S.phase='glory';S.ti=5.01;placeStar();}],
@@ -419,16 +419,16 @@ function letterText(){
 That star didn't light up because of this phone.
 It lit up because you held on.
 
-That's what our family does. We hold on to each other.
+That's what family does. We hold on to each other.
 
-Thank you for every laugh, every silly fight we got over, every prayer, and for always having my back.
+Thank you for every laugh, every prayer, every little moment we've shared, and for always being there.
 
-Growing up with you is one of the best gifts God gave me.
+Having you in my life is one of the best gifts God has given me.
 
-May the little One in the manger fill your heart and our home with His peace, this Christmas and always.
+May the little One in the manger fill your heart and your home with His peace, this Christmas and always.
 
 Merry Christmas.
-Your brother,
+With love,
 Jojo ✦`;
 }
 let typing=null,typedAll=false;
