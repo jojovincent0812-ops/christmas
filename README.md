@@ -1,3 +1,3 @@
 # ✦
 
-Open it together.
+Hold the star.
