@@ -39,6 +39,9 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 #hang{display:block;margin:20px auto 2px;padding:12px 22px;border-radius:30px;border:1px solid #b07a2a;background:#3a2812;color:#ffe2a8;font:500 12px 'Manrope',sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:0;transition:opacity 1s;pointer-events:none}
 #hang.show{opacity:1;pointer-events:auto}
 #mute{position:fixed;right:calc(14px + env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,214,140,.3);background:rgba(10,12,24,.4);color:#ffd48a;font-size:17px;display:none;align-items:center;justify-content:center;pointer-events:auto;z-index:5}
+#tip{position:fixed;left:0;right:0;bottom:calc(3.2vh + env(safe-area-inset-bottom));text-align:center;font:400 11px 'Manrope',sans-serif;letter-spacing:.16em;text-transform:lowercase;color:rgba(255,230,190,.55);opacity:0;transition:opacity .9s;pointer-events:none;padding:0 20px}
+#tip.show{opacity:1}
+.ltip{font:400 11px 'Manrope',sans-serif;letter-spacing:.14em;color:#9a7a4a;text-align:center;margin-top:14px;transition:opacity .6s}
 #again{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(3vh + env(safe-area-inset-bottom));background:none;border:none;color:rgba(255,226,168,.6);font:500 11px 'Manrope',sans-serif;letter-spacing:.22em;text-transform:uppercase;padding:10px;opacity:0;transition:opacity 1s;pointer-events:none}
 #again.show{opacity:1;pointer-events:auto}
 </style>
@@ -57,10 +60,12 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 <div id="count"></div>
 <div id="hint"></div>
 <div id="cap"></div>
+<div id="tip"></div>
 
 <div id="letter">
   <div class="ml">To you, from me,</div>
   <div id="ltext"></div>
+  <div class="ltip" id="ltip">tap the letter to show it all</div>
   <button id="hang">Hang your own stars ✦</button>
 </div>
 
@@ -73,6 +78,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 const cv=document.getElementById('c'),ctx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let W=0,H=0,DPR=1;
+let tipNow='';function tip(t){if(t===tipNow)return;tipNow=t;const e=$('tip');if(!t){e.classList.remove('show');return;}e.classList.remove('show');setTimeout(()=>{if(tipNow===t){e.textContent=t;e.classList.add('show');}},350);}
 const TAU=Math.PI*2;
 const rnd=(a,b)=>a+Math.random()*(b-a);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
@@ -353,7 +359,7 @@ function whoosh(){
 function showIntro(){
   const seq=[['l1',400],['l2',2200],['l3',4400],['l4',6800]];
   seq.forEach(([id,ms])=>setTimeout(()=>$(id).classList.add('show'),ms));
-  setTimeout(()=>$('go').classList.add('show'),8200);
+  setTimeout(()=>{$('go').classList.add('show');tip('sound on · tap the button to begin');},8200);
 }
 let wakeLock=null;
 $('go').addEventListener('click',async()=>{
@@ -378,13 +384,14 @@ function updateRitualText(n){
   if(n===lastN)return;lastN=n;
   const h=$('hint'),c=$('count');
   c.style.opacity=0;
+  tip(n===0?'press and hold the star with one finger':'keep holding until it fills with light');
   if(n===0){h.innerHTML=star.charge>0.05?'Hold on… don\'t let it fade.':'Place your finger on the star.<br>And hold it.';}
   else{h.innerHTML='Don\'t let go…';}
 }
 
 function ignite(){
   S.phase='ignite';S.ti=0;stopDrone();
-  $('hint').style.opacity=0;$('count').style.opacity=0;
+  $('hint').style.opacity=0;$('count').style.opacity=0;tip('');
   S.flash=1;S.ring=0;star.charge=1;
   for(let i=0;i<160;i++){const a=rnd(0,TAU),v=rnd(80,520);sparks.push({x:star.x,y:star.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:rnd(.8,2.2),age:0,h:rnd(30,50)});}
   whoosh();
@@ -395,11 +402,12 @@ function ignite(){
   timeline=[
     [1.2,()=>{$('cap').textContent='For unto us a Child is born.';$('cap').style.opacity=1;}],
     [2.6,()=>songLoop(1,6)],
+    [3.2,()=>tip('just watch · tap anywhere for sparkles')],
     [6.4,()=>{$('cap').style.opacity=0;S.phase='glory';S.ti=5.01;placeStar();}],
     [7.4,()=>formText('Just\nfor you',s=>`italic 600 ${s*1.25}px "Cormorant Garamond",Georgia,serif`,H*0.58)],
     [13.2,()=>formText('Merry\nChristmas',s=>`italic 600 ${s*1.25}px "Cormorant Garamond",Georgia,serif`,H*0.58)],
     [19.0,()=>formText('2026',s=>`italic 500 ${s*1.6}px "Cormorant Garamond",Georgia,serif`,H*0.58)],
-    [23.0,()=>{releaseText();S.phase='letter';placeStar();openLetter();}],
+    [23.0,()=>{tip('');releaseText();S.phase='letter';placeStar();openLetter();}],
   ];
   igniteAt=S.t;
 }
@@ -440,14 +448,13 @@ function openLetter(){
   $('letter').onclick=()=>{if(!typedAll){clearTimeout(typing);el.textContent=full;finishLetter();}};
 }
 function tick(){if(!AC||muted)return;const t=AC.currentTime,o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=rnd(1800,2400);g.gain.setValueAtTime(.006,t);g.gain.exponentialRampToValueAtTime(.0001,t+.03);o.connect(g);g.connect(master);o.start(t);o.stop(t+.04);}
-function finishLetter(){typedAll=true;$('hang').classList.add('show');}
+function finishLetter(){typedAll=true;$('ltip').style.opacity=0;$('hang').classList.add('show');}
 $('hang').addEventListener('click',e=>{
   e.stopPropagation();
   $('letter').classList.remove('show');
   S.phase='final';placeStar();
   setTimeout(()=>{$('hint').innerHTML='Tap the sky to hang a star for someone you love.<br>Shake your phone to make it snow.';$('hint').style.opacity=1;},900);
   setTimeout(()=>$('again').classList.add('show'),2500);
-  setTimeout(()=>{if(S.phase==='final')$('hint').style.opacity=0;},12000);
 });
 $('again').addEventListener('click',e=>{e.stopPropagation();location.reload();});
 
@@ -550,6 +557,10 @@ function frame(now){
   }
 
   drawStar(t);
+  if(S.phase==='ritual'&&fingers.size===0&&star.a>.5){
+    for(let k=0;k<2;k++){const q=((t*.55+k*.5)%1);ctx.strokeStyle=`rgba(255,225,170,${.55*(1-q)})`;ctx.lineWidth=2;ctx.beginPath();ctx.arc(star.x,star.y,14+q*46,0,TAU);ctx.stroke();}
+    ctx.fillStyle='rgba(255,235,200,.75)';ctx.beginPath();ctx.arc(star.x,star.y,6,0,TAU);ctx.fill();
+  }
 
   // shockwave
   if(S.ring>=0){S.ring+=dt;const rr=S.ring*Math.max(W,H)*.9,k=1-S.ring/1.4;if(k<=0)S.ring=-1;else{ctx.strokeStyle=`rgba(255,220,160,${.6*k})`;ctx.lineWidth=3+8*k;ctx.beginPath();ctx.arc(star.x,star.y,rr,0,TAU);ctx.stroke();}}
