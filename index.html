@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#04060f">
 <title>✦ A Christmas star from Jojo</title>
-<meta name="description" content="Hold it, and see what happens.">
+<meta name="description" content="A little interactive Christmas story, made with love by Jojo.">
 <meta property="og:title" content="A Christmas star from Jojo ✦">
 <meta property="og:description" content="Hold it, and see what happens.">
 <meta property="og:image" content="https://jojovincent0812-ops.github.io/christmas/preview.png">
@@ -58,7 +58,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 </div>
 
 <div id="count"></div>
-<div id="hint"></div>
+<div id="hint" role="status" aria-live="polite"></div>
 <div id="cap"></div>
 <div id="tip"></div>
 
@@ -69,7 +69,7 @@ canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
   <button id="hang">Hang your own stars ✦</button>
 </div>
 
-<button id="mute" aria-label="sound">♪</button>
+<button id="mute" aria-label="Mute sound" aria-pressed="false">♪</button>
 <button id="again">✦ light it again</button>
 
 <script>
@@ -376,7 +376,7 @@ $('go').addEventListener('click',async()=>{
   startDrone();
   setTimeout(()=>{$('hint').style.opacity=1;updateRitualText(0);},900);
 });
-$('mute').addEventListener('click',e=>{e.stopPropagation();muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:.85,AC.currentTime,.05);$('mute').textContent=muted?'✕':'♪';});
+$('mute').addEventListener('click',e=>{e.stopPropagation();muted=!muted;if(master)master.gain.setTargetAtTime(muted?0:.85,AC.currentTime,.05);$('mute').textContent=muted?'✕':'♪';$('mute').setAttribute('aria-pressed',String(muted));$('mute').setAttribute('aria-label',muted?'Unmute sound':'Mute sound');});
 
 const NUMW=['','one','two','three','four','five','six','seven','eight','nine','ten'];
 let lastN=-1;
@@ -461,8 +461,13 @@ $('again').addEventListener('click',e=>{e.stopPropagation();location.reload();})
 
 /* ---------------- input ---------------- */
 window.addEventListener('contextmenu',e=>e.preventDefault());
+// Keep the experience usable with keyboard and assistive technologies.
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.phase==='final'){$('again').click();}});
 cv.addEventListener('pointerdown',e=>{
   if(S.phase==='ritual'){
+    const dx=e.clientX-star.x,dy=e.clientY-star.y;
+    const hitRadius=Math.max(48,star.R*star.k*1.25);
+    if(dx*dx+dy*dy>hitRadius*hitRadius){tip('touch the glowing star to begin');return;}
     fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,born:S.t});
     const n=fingers.size;S.maxFingers=Math.max(S.maxFingers,n);
     bell(PENTA[Math.min(n-1,PENTA.length-1)],0,2.4,.1);
