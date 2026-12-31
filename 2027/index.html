@@ -19,8 +19,8 @@
   .sig{font-style:italic;color:#e8c98f}
   button{pointer-events:auto;margin-top:28px;background:transparent;color:#ffe2a8;border:1px solid rgba(255,214,140,.55);padding:14px 30px;border-radius:40px;font:inherit;font-size:17px;letter-spacing:2px;opacity:0;transition:opacity 1.4s;cursor:pointer}
   button.show{opacity:1}
-  #hint{position:fixed;left:0;right:0;bottom:7%;text-align:center;pointer-events:none;padding:0 18px}
-  #hint .small{font-style:normal;font-size:clamp(17px,4.8vw,22px);color:#fff1cf;background:rgba(255,200,120,.12);border:1px solid rgba(255,214,140,.35);border-radius:16px;padding:10px 16px;display:inline-block;animation:pulse 2s ease-in-out infinite}
+  #hint{position:fixed;left:0;right:0;bottom:max(14px,2.5%);text-align:center;pointer-events:none;padding:0 18px}
+  #hint .small{font-style:normal;font-size:clamp(14px,4vw,18px);line-height:1.35;color:#fff1cf;background:rgba(20,12,4,.78);border:1px solid rgba(255,214,140,.35);border-radius:16px;padding:10px 16px;display:inline-block;animation:pulse 2s ease-in-out infinite}
   #hint .small.show{opacity:1}
   @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(255,200,120,0)}50%{box-shadow:0 0 22px rgba(255,200,120,.45)}}
   #steps{list-style:none;padding:0;margin:18px 0 0;font-size:clamp(15px,4.2vw,18px);line-height:1.9;color:#f0dcb8;text-align:left;opacity:0;transition:opacity 1.4s}
@@ -28,7 +28,8 @@
   #steps b{color:#ffd98a;font-weight:normal;display:inline-block;width:1.6em}
   #meter{width:120px;height:3px;background:rgba(255,255,255,.08);margin:12px auto 0;border-radius:3px;overflow:hidden;opacity:0;transition:opacity .8s}
   #meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb347,#fff1c9)}
-  #top{justify-content:flex-start;padding-top:12vh}
+  #top{justify-content:center;padding-bottom:18vh}
+  #top .line{text-shadow:0 2px 10px #000,0 0 3px #000}
 </style>
 </head>
 <body>
@@ -111,7 +112,7 @@ var flame = {on:false, k:1, x:0, y:0, wob:0};
 var blowLevel = 0, blowHold = 0, holding = false, holdT = 0;
 var taps = 0, stars = [];
 for(var i=0;i<(lowPower?90:160);i++) stars.push({x:Math.random(), y:Math.random(), r:Math.random()*1.2+.2, p:Math.random()*6.28});
-var starAlpha = 0;
+var starAlpha = 0, candleA = 1;
 
 // ---------- text -> points ----------
 function textPoints(txt, fontPx, cxp, cyp, step){
@@ -129,7 +130,8 @@ function heartPoints(n, cxp, cyp, s){
 
 // ---------- the candle ----------
 function drawCandle(){
-  var bx = W/2, base = H*.72, ch = Math.min(H*.22, 170), cw = Math.min(W*.09, 38);
+  if(candleA<=0) return; cx.save(); cx.globalAlpha = candleA;
+  var bx = W/2, base = H*.80, ch = Math.min(H*.15, 120), cw = Math.min(W*.08, 32);
   flame.x = bx; flame.y = base-ch-6;
   // glow on the world
   if(flame.on){
@@ -160,6 +162,7 @@ function drawCandle(){
     cx.quadraticCurveTo(fx, fy+fw*.8, fx-fw, fy); cx.fill();
     cx.fillStyle = 'rgba(90,140,255,.55)'; cx.beginPath(); cx.ellipse(fx, fy-2, fw*.45, fw*.6, 0, 0, 6.28); cx.fill();
   }
+  cx.restore();
 }
 
 // ---------- particles ----------
@@ -203,7 +206,7 @@ function burst(x, y, hue, shape){
   pop(); if(navigator.vibrate) navigator.vibrate(18);
 }
 function rocket(x, hue, shape){
-  var ty = H*(.15+Math.random()*.25);
+  var ty = H*(.08+Math.random()*.16);
   parts.push(P({x:x, y:H+10, vx:(Math.random()-.5)*1.2, vy:-Math.sqrt(2*.05*(H-ty+10)), h:hue, r:2.2, g:.05, drag:1, decay:0, rocket:true, trail:true, shape:shape}));
 }
 
@@ -254,7 +257,7 @@ function blowOut(){
   stage = 'smoke'; flame.on = false; hide('h1'); $('meter').style.opacity = 0; hush();
   if(navigator.vibrate) navigator.vibrate([30,60,30]);
   if(window._stream) window._stream.getTracks().forEach(function(t){t.stop();});
-  var fs = Math.min(W*.34, 190), pts = textPoints('2027', fs, W/2, H*.40, lowPower?5:4);
+  var fs = Math.min(W*.34, 190), pts = textPoints('2027', fs, W/2, H*.32, lowPower?5:4);
   var n = Math.min(pts.length, lowPower ? 700 : 1300);
   // shuffle targets
   for(var i=pts.length-1;i>0;i--){ var j=Math.random()*(i+1)|0, tmp=pts[i]; pts[i]=pts[j]; pts[j]=tmp; }
@@ -318,6 +321,7 @@ function frame(ts){
       if(blowHold > 260) blowOut();
     }
   }
+  if(stage==='year'||stage==='sky'||stage==='finale') candleA = Math.max(0, candleA-.01);
   if(stage!=='intro') drawCandle();
   step(); render();
   requestAnimationFrame(frame);
