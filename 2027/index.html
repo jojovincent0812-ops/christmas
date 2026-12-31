@@ -19,7 +19,13 @@
   .sig{font-style:italic;color:#e8c98f}
   button{pointer-events:auto;margin-top:28px;background:transparent;color:#ffe2a8;border:1px solid rgba(255,214,140,.55);padding:14px 30px;border-radius:40px;font:inherit;font-size:17px;letter-spacing:2px;opacity:0;transition:opacity 1.4s;cursor:pointer}
   button.show{opacity:1}
-  #hint{position:fixed;left:0;right:0;bottom:7%;text-align:center;pointer-events:none}
+  #hint{position:fixed;left:0;right:0;bottom:7%;text-align:center;pointer-events:none;padding:0 18px}
+  #hint .small{font-style:normal;font-size:clamp(17px,4.8vw,22px);color:#fff1cf;background:rgba(255,200,120,.12);border:1px solid rgba(255,214,140,.35);border-radius:16px;padding:10px 16px;display:inline-block;animation:pulse 2s ease-in-out infinite}
+  #hint .small.show{opacity:1}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(255,200,120,0)}50%{box-shadow:0 0 22px rgba(255,200,120,.45)}}
+  #steps{list-style:none;padding:0;margin:18px 0 0;font-size:clamp(15px,4.2vw,18px);line-height:1.9;color:#f0dcb8;text-align:left;opacity:0;transition:opacity 1.4s}
+  #steps.show{opacity:1}
+  #steps b{color:#ffd98a;font-weight:normal;display:inline-block;width:1.6em}
   #meter{width:120px;height:3px;background:rgba(255,255,255,.08);margin:12px auto 0;border-radius:3px;overflow:hidden;opacity:0;transition:opacity .8s}
   #meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb347,#fff1c9)}
   #top{justify-content:flex-start;padding-top:12vh}
@@ -32,6 +38,7 @@
   <div class="line" id="i1"></div>
   <div class="line" id="i2"></div>
   <div class="line small" id="i3"></div>
+  <ul id="steps"><li><b>1.</b>Turn your sound on 🔊</li><li><b>2.</b>Tap the button below</li><li><b>3.</b>Make a wish 🙏</li><li><b>4.</b>Blow on your phone like a birthday candle 🕯️<br><b></b><small>(or press and hold the flame)</small></li><li><b>5.</b>Tap the sky 12 times 🎆</li></ul>
   <button id="go">LIGHT IT</button>
 </div>
 
@@ -208,7 +215,7 @@ function startMic(){
     var src = AC.createMediaStreamSource(st); analyser = AC.createAnalyser(); analyser.fftSize = 1024;
     buf = new Uint8Array(analyser.frequencyBinCount); src.connect(analyser); micOK = true; $('meter').style.opacity = 1;
     window._stream = st;
-  }).catch(function(){ hide('h1'); say('h1','Hold your finger on the flame, and let it go.', 400); });
+  }).catch(function(){ hide('h1'); say('h1','Press and HOLD your finger on the flame 👆', 400); });
 }
 function readMic(){
   if(!micOK) return 0;
@@ -224,20 +231,22 @@ function intro(){
   else { say('i1', lines[0], 600); say('i2', lines[1], 2200); }
   var mins = Math.round((new Date(2027,0,1) - new Date())/60000);
   say('i3', mins>0 && mins<600 ? ('Only '+mins+' minute'+(mins===1?'':'s')+' of 2026 left. Turn your sound on.') : 'Find somewhere quiet. Turn your sound on.', 3600);
-  setTimeout(function(){ $('go').classList.add('show'); }, 4400);
+  setTimeout(function(){ $('steps').classList.add('show'); }, 4200);
+  setTimeout(function(){ $('go').classList.add('show'); }, 5200);
 }
 $('go').addEventListener('click', function(){
   audio(); if(AC && AC.resume) AC.resume();
-  ['i1','i2','i3'].forEach(hide); $('go').classList.remove('show'); $('go').style.pointerEvents='none';
+  ['i1','i2','i3'].forEach(hide); $('steps').classList.remove('show'); $('go').classList.remove('show'); $('go').style.pointerEvents='none';
   setTimeout(function(){
     stage='candle'; flame.on = true; flame.k = .01; bell(392, 0, 4, .18);
-    say('h1', 'Make one wish for 2027.', 600);
-    setTimeout(function(){ hide('h1'); setTimeout(function(){ say('h1','Now blow on your screen, like a birthday candle.'); startMic(); }, 900); }, 3600);
+    say('h1', 'Close your eyes and make one wish for 2027 🙏', 600);
+    setTimeout(function(){ hide('h1'); setTimeout(function(){ say('h1','Now blow on your phone 🌬️ like a birthday candle. If it asks for the microphone, tap Allow.'); startMic();
+        setTimeout(function(){ if(stage==='candle'){ hide('h1'); setTimeout(function(){ if(stage==='candle') say('h1','Not working? Press and HOLD your finger on the flame 👆'); },700); } }, 11000); }, 900); }, 3600);
   }, 900);
 });
 
 // press-and-hold fallback (also works with mic)
-function down(e){ holding = true; holdT = now; if(stage==='sky'||stage==='finale') tapSky(e); }
+function down(e){ holding = true; holdT = now; if(stage==='candle'){ hide('h1'); setTimeout(function(){ if(stage==='candle'&&holding) say('h1','Keep holding… 🕯️'); },150); } if(stage==='sky'||stage==='finale') tapSky(e); }
 function up(){ holding = false; }
 cv.addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
 
@@ -266,7 +275,7 @@ function shatter(){
   say('t2', 'That candle held all of 2026: every laugh, every fight, every ordinary day we got through together.', 2600);
   say('t3', 'You just turned it into 2027. Whatever you wished for, I hope it finds ' + (NAME ? 'you' : 'us') + '.', 6000);
   say('t4', '\u2014 ' + FROM, 8800);
-  setTimeout(function(){ say('h1', 'Tap the sky. Twelve times. One for every month.'); }, 10500);
+  setTimeout(function(){ say('h1', '👆 Tap anywhere on the sky, 12 times. One firework for every month!'); }, 10500);
 }
 var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 function tapSky(e){
@@ -275,7 +284,7 @@ function tapSky(e){
   var x = e.clientX || W/2, hue = (taps*30)%360;
   rocket(x, hue, taps===12 ? 'heart' : null);
   bell(SCALE[(taps-1)%SCALE.length], 0, 2.5, .08);
-  hide('h1'); setTimeout(function(){ say('h1', taps<12 ? MONTHS[taps-1] + ' \u2726 ' + (12-taps) + ' to go' : 'All twelve. They\u2019re yours.'); }, 250);
+  hide('h1'); setTimeout(function(){ say('h1', taps<12 ? MONTHS[taps-1] + ' \u2726 tap again! ' + (12-taps) + ' to go' : 'All twelve. They\u2019re yours.'); }, 250);
   if(taps===4){ ['t2','t3'].forEach(hide); }
   if(taps===12){ stage='finale'; setTimeout(finale, 1800); }
 }
