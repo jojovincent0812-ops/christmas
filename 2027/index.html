@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>The last light of 2026</title>
+<meta property="og:title" content="The last light of 2026">
+<meta property="og:description" content="Something for you. Open it somewhere quiet.">
+<style>
+  html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:Georgia,"Times New Roman",serif;color:#f4e9d8;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:none}
+  canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+  .layer{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;box-sizing:border-box;pointer-events:none}
+  .line{opacity:0;transition:opacity 1.6s ease,transform 1.6s ease;transform:translateY(8px);font-size:clamp(18px,5vw,28px);line-height:1.5;max-width:560px;margin:6px 0;letter-spacing:.3px}
+  .line.show{opacity:1;transform:none}
+  .small{font-size:clamp(13px,3.6vw,16px);opacity:0;color:#bfae95;font-style:italic}
+  .small.show{opacity:.85}
+  .big{font-size:clamp(30px,9vw,54px);font-weight:normal;color:#ffe7b3;text-shadow:0 0 24px rgba(255,190,90,.55)}
+  .sig{font-style:italic;color:#e8c98f}
+  button{pointer-events:auto;margin-top:28px;background:transparent;color:#ffe2a8;border:1px solid rgba(255,214,140,.55);padding:14px 30px;border-radius:40px;font:inherit;font-size:17px;letter-spacing:2px;opacity:0;transition:opacity 1.4s;cursor:pointer}
+  button.show{opacity:1}
+  #hint{position:fixed;left:0;right:0;bottom:7%;text-align:center;pointer-events:none}
+  #meter{width:120px;height:3px;background:rgba(255,255,255,.08);margin:12px auto 0;border-radius:3px;overflow:hidden;opacity:0;transition:opacity .8s}
+  #meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ffb347,#fff1c9)}
+  #top{justify-content:flex-start;padding-top:12vh}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="layer" id="intro">
+  <div class="line" id="i1"></div>
+  <div class="line" id="i2"></div>
+  <div class="line small" id="i3"></div>
+  <button id="go">LIGHT IT</button>
+</div>
+
+<div class="layer" id="top">
+  <div class="line big" id="t1"></div>
+  <div class="line" id="t2"></div>
+  <div class="line" id="t3"></div>
+  <div class="line sig" id="t4"></div>
+</div>
+
+<div id="hint">
+  <div class="line small" id="h1"></div>
+  <div id="meter"><i id="mfill"></i></div>
+</div>
+
+<script>
+(function(){
+"use strict";
+// ---------- personalisation: ?to=Joseph ----------
+var q = new URLSearchParams(location.search);
+var NAME = (q.get('to') || '').trim().slice(0,24);
+var FROM = (q.get('from') || 'Jojo').trim().slice(0,24);
+var who = NAME ? NAME : 'you';
+
+var cv = document.getElementById('c'), cx = cv.getContext('2d');
+var W, H, DPR = Math.min(window.devicePixelRatio || 1, 2);
+function size(){ W = innerWidth; H = innerHeight; cv.width = W*DPR; cv.height = H*DPR; cx.setTransform(DPR,0,0,DPR,0,0); }
+size(); addEventListener('resize', size);
+var $ = function(id){ return document.getElementById(id); };
+function say(id, txt, delay){ setTimeout(function(){ var e=$(id); if(txt!==undefined) e.textContent = txt; e.classList.add('show'); }, delay||0); }
+function hide(id){ $(id).classList.remove('show'); }
+var lowPower = (navigator.hardwareConcurrency||4) <= 4;
+
+// ---------- sound (all synthesised, no files) ----------
+var AC = null, master = null;
+function audio(){ if(AC) return; try{ AC = new (window.AudioContext||window.webkitAudioContext)(); master = AC.createGain(); master.gain.value = .55; master.connect(AC.destination);}catch(e){} }
+function bell(freq, when, dur, vol){
+  if(!AC) return; var t = AC.currentTime + (when||0);
+  [1, 2.01, 3.02, 4.2].forEach(function(m,i){
+    var o = AC.createOscillator(), g = AC.createGain();
+    o.type = 'sine'; o.frequency.value = freq*m;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime((vol||.25)/(i+1.5), t+.01);
+    g.gain.exponentialRampToValueAtTime(.0001, t+(dur||3)/(i+1));
+    o.connect(g); g.connect(master); o.start(t); o.stop(t+(dur||3));
+  });
+}
+function pop(){
+  if(!AC) return; var t = AC.currentTime, n = AC.sampleRate*.6|0;
+  var b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+  for(var i=0;i<n;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/n, 3);
+  var s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain();
+  s.buffer = b; f.type='lowpass'; f.frequency.value = 900+Math.random()*900; g.gain.value = .5;
+  s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  bell(600+Math.random()*900, .05, 1.6, .05);
+}
+function hush(){ // breath / smoke whoosh
+  if(!AC) return; var t = AC.currentTime, n = AC.sampleRate*1.5|0;
+  var b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
+  for(var i=0;i<n;i++) d[i] = (Math.random()*2-1)*Math.sin(Math.PI*i/n)*.4;
+  var s = AC.createBufferSource(), f = AC.createBiquadFilter(); f.type='bandpass'; f.frequency.value=500;
+  s.buffer=b; s.connect(f); f.connect(master); s.start(t);
+}
+var SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
+
+// ---------- scene state ----------
+var stage = 'intro';   // intro -> candle -> smoke -> year -> sky -> finale
+var t0 = performance.now(), now = 0;
+var parts = [];        // generic particles
+var flame = {on:false, k:1, x:0, y:0, wob:0};
+var blowLevel = 0, blowHold = 0, holding = false, holdT = 0;
+var taps = 0, stars = [];
+for(var i=0;i<(lowPower?90:160);i++) stars.push({x:Math.random(), y:Math.random(), r:Math.random()*1.2+.2, p:Math.random()*6.28});
+var starAlpha = 0;
+
+// ---------- text -> points ----------
+function textPoints(txt, fontPx, cxp, cyp, step){
+  var o = document.createElement('canvas'), w = Math.min(W, 900), h = fontPx*1.4;
+  o.width = w; o.height = h; var c = o.getContext('2d');
+  c.fillStyle = '#fff'; c.textAlign='center'; c.textBaseline='middle';
+  c.font = 'bold '+fontPx+'px Georgia, serif'; c.fillText(txt, w/2, h/2);
+  var d = c.getImageData(0,0,w,h).data, pts = [];
+  for(var y=0;y<h;y+=step) for(var x=0;x<w;x+=step) if(d[(y*w+x)*4+3]>128) pts.push({x:cxp-w/2+x, y:cyp-h/2+y});
+  return pts;
+}
+function heartPoints(n, cxp, cyp, s){
+  var p=[]; for(var i=0;i<n;i++){ var t=i/n*Math.PI*2; var x=16*Math.pow(Math.sin(t),3), y=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t)); p.push({x:cxp+x*s, y:cyp+y*s}); } return p;
+}
+
+// ---------- the candle ----------
+function drawCandle(){
+  var bx = W/2, base = H*.72, ch = Math.min(H*.22, 170), cw = Math.min(W*.09, 38);
+  flame.x = bx; flame.y = base-ch-6;
+  // glow on the world
+  if(flame.on){
+    var gl = cx.createRadialGradient(bx, flame.y, 0, bx, flame.y, Math.max(W,H)*.7*flame.k);
+    gl.addColorStop(0,'rgba(255,170,70,'+(.28*flame.k)+')'); gl.addColorStop(1,'rgba(0,0,0,0)');
+    cx.fillStyle = gl; cx.fillRect(0,0,W,H);
+  }
+  // body
+  var g = cx.createLinearGradient(bx-cw/2,0,bx+cw/2,0);
+  var lit = flame.on ? .9*flame.k : .25;
+  g.addColorStop(0,'rgba(120,90,60,'+lit+')'); g.addColorStop(.45,'rgba(255,240,215,'+lit+')'); g.addColorStop(1,'rgba(110,80,55,'+lit+')');
+  cx.fillStyle = g; cx.beginPath();
+  cx.moveTo(bx-cw/2, base); cx.lineTo(bx-cw/2, base-ch); cx.quadraticCurveTo(bx, base-ch-8, bx+cw/2, base-ch); cx.lineTo(bx+cw/2, base); cx.closePath(); cx.fill();
+  // "2026" carved
+  cx.save(); cx.translate(bx, base-ch*.45); cx.rotate(-Math.PI/2);
+  cx.fillStyle = 'rgba(140,90,40,'+(lit*.8)+')'; cx.font = 'bold '+(cw*.62)+'px Georgia'; cx.textAlign='center'; cx.textBaseline='middle'; cx.fillText('2026',0,0); cx.restore();
+  // wick
+  cx.strokeStyle = flame.on ? '#2a1a0a' : '#555'; cx.lineWidth = 2; cx.beginPath(); cx.moveTo(bx, base-ch-4); cx.lineTo(bx, base-ch-12); cx.stroke();
+  // flame
+  if(flame.on){
+    flame.wob += .08 + blowLevel*.6;
+    var lean = Math.sin(flame.wob)*2 + blowLevel*26, fh = (46 + Math.sin(flame.wob*1.7)*3)*flame.k*(1-blowLevel*.35), fw = 11*flame.k;
+    var fx = bx, fy = base-ch-12;
+    var fg = cx.createRadialGradient(fx+lean*.3, fy-fh*.35, 1, fx+lean*.3, fy-fh*.35, fh);
+    fg.addColorStop(0,'rgba(255,255,240,1)'); fg.addColorStop(.25,'rgba(255,220,120,.95)'); fg.addColorStop(.6,'rgba(255,130,30,.6)'); fg.addColorStop(1,'rgba(255,60,0,0)');
+    cx.fillStyle = fg; cx.beginPath();
+    cx.moveTo(fx-fw, fy); cx.quadraticCurveTo(fx-fw*1.1, fy-fh*.5, fx+lean, fy-fh); cx.quadraticCurveTo(fx+fw*1.1, fy-fh*.5, fx+fw, fy);
+    cx.quadraticCurveTo(fx, fy+fw*.8, fx-fw, fy); cx.fill();
+    cx.fillStyle = 'rgba(90,140,255,.55)'; cx.beginPath(); cx.ellipse(fx, fy-2, fw*.45, fw*.6, 0, 0, 6.28); cx.fill();
+  }
+}
+
+// ---------- particles ----------
+function P(o){ return Object.assign({x:0,y:0,vx:0,vy:0,life:1,decay:.01,r:2,h:40,s:100,l:70,a:1,tx:null,ty:null,kind:'spark',g:.05,drag:.985}, o); }
+function step(){
+  for(var i=parts.length-1;i>=0;i--){
+    var p = parts[i];
+    if(p.kind==='smoke'){
+      if(p.tx!==null && now>p.seekAt){ // smoke finds its letter
+        p.vx += (p.tx-p.x)*.012; p.vy += (p.ty-p.y)*.012; p.vx*=.86; p.vy*=.86;
+        p.r += (1.6-p.r)*.05; p.l += (85-p.l)*.03; p.s += (90-p.s)*.03; p.a += (1-p.a)*.04;
+      } else {
+        p.vx += Math.sin(p.y*.02 + now*.002 + p.seed)*.06; p.vy -= .015; p.vx*=.98; p.vy*=.99; p.r += .03;
+      }
+    } else {
+      p.vy += p.g; p.vx *= p.drag; p.vy *= p.drag; p.life -= p.decay;
+      if(p.trail && Math.random()<.4) parts.push(P({x:p.x,y:p.y,vx:0,vy:0,r:1,h:p.h,decay:.04,g:.01,l:60}));
+      if(p.rocket && p.vy>=-0.5){ burst(p.x, p.y, p.h, p.shape); parts.splice(i,1); continue; }
+      if(p.life<=0){ parts.splice(i,1); continue; }
+    }
+    p.x += p.vx; p.y += p.vy;
+  }
+}
+function render(){
+  cx.globalCompositeOperation = 'lighter';
+  for(var i=0;i<parts.length;i++){
+    var p = parts[i], a = p.kind==='smoke' ? p.a*.5 : Math.max(p.life,0)*p.a;
+    cx.fillStyle = 'hsla('+p.h+','+p.s+'%,'+p.l+'%,'+a+')';
+    cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 6.283); cx.fill();
+  }
+  cx.globalCompositeOperation = 'source-over';
+}
+function burst(x, y, hue, shape){
+  var n = lowPower ? 70 : 120, pts = null;
+  if(shape==='heart') pts = heartPoints(n, 0, 0, 1);
+  for(var i=0;i<n;i++){
+    var a = Math.random()*6.283, sp = Math.random()*4+1.5, vx, vy;
+    if(pts){ vx = pts[i].x*.32; vy = pts[i].y*.32; } else { vx = Math.cos(a)*sp; vy = Math.sin(a)*sp; }
+    parts.push(P({x:x,y:y,vx:vx,vy:vy,h:hue+Math.random()*30-15,decay:.008+Math.random()*.01,r:Math.random()*1.6+.9,g:.035,drag:.975,trail:!lowPower&&Math.random()<.25}));
+  }
+  pop(); if(navigator.vibrate) navigator.vibrate(18);
+}
+function rocket(x, hue, shape){
+  var ty = H*(.15+Math.random()*.25);
+  parts.push(P({x:x, y:H+10, vx:(Math.random()-.5)*1.2, vy:-Math.sqrt(2*.05*(H-ty+10)), h:hue, r:2.2, g:.05, drag:1, decay:0, rocket:true, trail:true, shape:shape}));
+}
+
+// ---------- microphone: blow detection ----------
+var analyser=null, buf=null, micOK=false;
+function startMic(){
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+  navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}}).then(function(st){
+    var src = AC.createMediaStreamSource(st); analyser = AC.createAnalyser(); analyser.fftSize = 1024;
+    buf = new Uint8Array(analyser.frequencyBinCount); src.connect(analyser); micOK = true; $('meter').style.opacity = 1;
+    window._stream = st;
+  }).catch(function(){ hide('h1'); say('h1','Hold your finger on the flame, and let it go.', 400); });
+}
+function readMic(){
+  if(!micOK) return 0;
+  analyser.getByteFrequencyData(buf);
+  // breath = broadband low-mid noise
+  var s=0; for(var i=2;i<60;i++) s+=buf[i]; s/=58; return Math.max(0, Math.min(1, (s-70)/90));
+}
+
+// ---------- flow ----------
+function intro(){
+  var lines = NAME ? ['Hi '+NAME+'.', 'Before 2027 begins,', ''] : ['Before 2027 begins,', 'there\u2019s one light left from 2026.', ''];
+  if(NAME){ say('i1', lines[0], 600); say('i2', 'there\u2019s one light left from 2026.', 2200); }
+  else { say('i1', lines[0], 600); say('i2', lines[1], 2200); }
+  var mins = Math.round((new Date(2027,0,1) - new Date())/60000);
+  say('i3', mins>0 && mins<600 ? ('Only '+mins+' minute'+(mins===1?'':'s')+' of 2026 left. Turn your sound on.') : 'Find somewhere quiet. Turn your sound on.', 3600);
+  setTimeout(function(){ $('go').classList.add('show'); }, 4400);
+}
+$('go').addEventListener('click', function(){
+  audio(); if(AC && AC.resume) AC.resume();
+  ['i1','i2','i3'].forEach(hide); $('go').classList.remove('show'); $('go').style.pointerEvents='none';
+  setTimeout(function(){
+    stage='candle'; flame.on = true; flame.k = .01; bell(392, 0, 4, .18);
+    say('h1', 'Make one wish for 2027.', 600);
+    setTimeout(function(){ hide('h1'); setTimeout(function(){ say('h1','Now blow on your screen, like a birthday candle.'); startMic(); }, 900); }, 3600);
+  }, 900);
+});
+
+// press-and-hold fallback (also works with mic)
+function down(e){ holding = true; holdT = now; if(stage==='sky'||stage==='finale') tapSky(e); }
+function up(){ holding = false; }
+cv.addEventListener('pointerdown', down); addEventListener('pointerup', up); addEventListener('pointercancel', up);
+
+function blowOut(){
+  stage = 'smoke'; flame.on = false; hide('h1'); $('meter').style.opacity = 0; hush();
+  if(navigator.vibrate) navigator.vibrate([30,60,30]);
+  if(window._stream) window._stream.getTracks().forEach(function(t){t.stop();});
+  var fs = Math.min(W*.34, 190), pts = textPoints('2027', fs, W/2, H*.40, lowPower?5:4);
+  var n = Math.min(pts.length, lowPower ? 700 : 1300);
+  // shuffle targets
+  for(var i=pts.length-1;i>0;i--){ var j=Math.random()*(i+1)|0, tmp=pts[i]; pts[i]=pts[j]; pts[j]=tmp; }
+  for(var k=0;k<n;k++){
+    var tp = pts[k % pts.length];
+    parts.push(P({kind:'smoke', x:flame.x+(Math.random()-.5)*4, y:flame.y-8-Math.random()*10, vx:(Math.random()-.5)*.6, vy:-Math.random()*1.5-.4,
+      r:Math.random()*2+1.5, h:38+Math.random()*12, s:0, l:55, a:.6, tx:tp.x, ty:tp.y, seed:Math.random()*10, seekAt:now+1600+Math.random()*1400}));
+  }
+  setTimeout(function(){ SCALE.slice(0,5).forEach(function(f,i){ bell(f, i*.18, 4, .14); }); stage='year'; }, 2600);
+  setTimeout(shatter, 7600);
+}
+function shatter(){
+  // the golden 2027 explodes into fireworks, then the message
+  for(var i=0;i<parts.length;i++){ var p=parts[i]; if(p.kind==='smoke'){ p.kind='spark'; var a=Math.random()*6.28, sp=Math.random()*5+1; p.vx=Math.cos(a)*sp; p.vy=Math.sin(a)*sp-1.5; p.life=1; p.decay=.006+Math.random()*.01; p.g=.03; p.drag=.975; p.a=1; p.h=30+Math.random()*30; } }
+  pop(); setTimeout(pop,120); bell(1046.5,0,5,.2); bell(1318.5,.15,5,.15);
+  stage='sky';
+  say('t1', 'Happy New Year' + (NAME? ', '+NAME : '') + '.', 900);
+  say('t2', 'That candle held all of 2026: every laugh, every fight, every ordinary day we got through together.', 2600);
+  say('t3', 'You just turned it into 2027. Whatever you wished for, I hope it finds ' + (NAME ? 'you' : 'us') + '.', 6000);
+  say('t4', '\u2014 ' + FROM, 8800);
+  setTimeout(function(){ say('h1', 'Tap the sky. Twelve times. One for every month.'); }, 10500);
+}
+var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function tapSky(e){
+  if(stage!=='sky') return;
+  taps++;
+  var x = e.clientX || W/2, hue = (taps*30)%360;
+  rocket(x, hue, taps===12 ? 'heart' : null);
+  bell(SCALE[(taps-1)%SCALE.length], 0, 2.5, .08);
+  hide('h1'); setTimeout(function(){ say('h1', taps<12 ? MONTHS[taps-1] + ' \u2726 ' + (12-taps) + ' to go' : 'All twelve. They\u2019re yours.'); }, 250);
+  if(taps===4){ ['t2','t3'].forEach(hide); }
+  if(taps===12){ stage='finale'; setTimeout(finale, 1800); }
+}
+function finale(){
+  ['t1','t2','t3','t4'].forEach(hide);
+  // grand finale volley
+  for(var i=0;i<10;i++) (function(i){ setTimeout(function(){ rocket(W*(.1+.8*Math.random()), Math.random()*360, i===9?'heart':null); }, i*260); })(i);
+  setTimeout(function(){
+    say('t1', '2027 is ours.', 0);
+    say('t2', 'Thank you for being my family.', 1600);
+    say('t4', '\u2014 ' + FROM, 3200);
+    hide('h1'); say('h1', 'Tap anywhere to keep the sky going.', 5200);
+    stage = 'sky'; taps = 100; // free play
+  }, 3600);
+}
+
+// ---------- loop ----------
+function frame(ts){
+  now = ts;
+  cx.fillStyle = 'rgba(0,0,0,' + (stage==='sky'||stage==='finale' ? .22 : .35) + ')'; cx.fillRect(0,0,W,H);
+  // stars fade in after the candle goes out
+  if(stage!=='intro' && stage!=='candle') starAlpha = Math.min(1, starAlpha+.004);
+  if(starAlpha>0){ for(var i=0;i<stars.length;i++){ var s=stars[i]; cx.fillStyle='rgba(255,245,225,'+(starAlpha*(.35+.35*Math.sin(ts*.0015+s.p)))+')'; cx.fillRect(s.x*W, s.y*H, s.r, s.r); } }
+  if(stage==='candle' || stage==='smoke' && flame.k>0){
+    if(flame.on){ flame.k = Math.min(1, flame.k+.012); }
+    var b = readMic();
+    blowLevel += ((holding ? .5 : b) - blowLevel)*.25;
+    $('mfill').style.width = Math.min(100, blowLevel*140)+'%';
+    if(stage==='candle' && flame.k>.9){
+      if(b>.55 || (holding && now-holdT>1400)) blowHold += 16; else blowHold = Math.max(0, blowHold-8);
+      if(blowHold > 260) blowOut();
+    }
+  }
+  if(stage!=='intro') drawCandle();
+  step(); render();
+  requestAnimationFrame(frame);
+}
+intro(); requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
