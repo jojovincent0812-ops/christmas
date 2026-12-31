@@ -266,13 +266,14 @@ function blowOut(){
     parts.push(P({kind:'smoke', x:flame.x+(Math.random()-.5)*4, y:flame.y-8-Math.random()*10, vx:(Math.random()-.5)*.6, vy:-Math.random()*1.5-.4,
       r:Math.random()*2+1.5, h:38+Math.random()*12, s:0, l:55, a:.6, tx:tp.x, ty:tp.y, seed:Math.random()*10, seekAt:now+1600+Math.random()*1400}));
   }
-  setTimeout(function(){ SCALE.slice(0,5).forEach(function(f,i){ bell(f, i*.18, 4, .14); }); stage='year'; }, 2600);
+  say('h1','Watch the smoke… don\u2019t touch anything ✨', 700);
+  setTimeout(function(){ SCALE.slice(0,5).forEach(function(f,i){ bell(f, i*.18, 4, .14); }); stage='year'; hide('h1'); setTimeout(function(){ say('h1','Wait for it… ⏳ something\u2019s coming'); }, 500); }, 2600);
   setTimeout(shatter, 7600);
 }
 function shatter(){
   // the golden 2027 explodes into fireworks, then the message
   for(var i=0;i<parts.length;i++){ var p=parts[i]; if(p.kind==='smoke'){ p.kind='spark'; var a=Math.random()*6.28, sp=Math.random()*5+1; p.vx=Math.cos(a)*sp; p.vy=Math.sin(a)*sp-1.5; p.life=1; p.decay=.006+Math.random()*.01; p.g=.03; p.drag=.975; p.a=1; p.h=30+Math.random()*30; } }
-  pop(); setTimeout(pop,120); bell(1046.5,0,5,.2); bell(1318.5,.15,5,.15);
+  hide('h1'); pop(); setTimeout(pop,120); bell(1046.5,0,5,.2); bell(1318.5,.15,5,.15);
   stage='sky';
   say('t1', 'Happy New Year' + (NAME? ', '+NAME : '') + '.', 900);
   say('t2', 'That candle held all of 2026: every laugh, every fight, every ordinary day we got through together.', 2600);
